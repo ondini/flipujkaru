@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard, Radar, GraduationCap, Receipt, Settings, Car, Trophy,
   LogOut, ArrowLeft, ExternalLink, Download, Check, TrendingUp, ChevronRight, ChevronLeft, Type,
@@ -17,6 +17,10 @@ import { telegramLink } from '../lib/telegram.js';
 import CourseRow from './dashboard/CourseRow.jsx';
 import CampaignSettings from './dashboard/CampaignSettings.jsx';
 import { BODY_LABELS, FUEL_LABELS, GEARBOX_LABELS, dealLabel } from '../data/dealLabels.js';
+import FlipFilterPanel from './dashboard/FlipFilterPanel.jsx';
+import {
+  DEFAULT_FLIP_FILTERS, clearDefaults, loadAccountDefaults, loadLocalDefaults, saveDefaults, toApiParams,
+} from '../lib/flipFilters.js';
 
 // Panely → lazy, načtou se až po kliknutí na danou záložku
 const AdminCars = lazy(() => import('./AdminCars.jsx'));
@@ -294,56 +298,11 @@ function Overview({ user, planName, paidUntil, isAdmin, backToSite, setTab, open
 }
 
 /* ---------- Doporučené flipy (živá data z algdash API — PODHODNOCENÉ) ---------- */
-const DEFAULT_FLIP_FILTERS = {
-  manufacturer: '', model: '', min_gap_pct: '', min_sample_size: 5,
-  min_price: '', max_price: '', min_km: '', max_km: '', min_year: '', max_year: '',
-  min_kw: '', max_kw: '', fuel_type: '', gearbox: '', body_type: '',
-  include_damaged: false, reference: 'median', sort: 'gap_czk', order: 'desc',
-};
-
-/** Uložené výchozí filtry (jen v tomto prohlížeči) — Nastavení / Doporučené flipy. */
-const FLIP_DEFAULTS_KEY = 'fk_flip_defaults';
-function loadFlipDefaults() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(FLIP_DEFAULTS_KEY) || 'null');
-    return raw && typeof raw === 'object' ? { ...DEFAULT_FLIP_FILTERS, ...raw } : null;
-  } catch { return null; }
-}
-function saveFlipDefaults(filters) {
-  try {
-    if (filters) localStorage.setItem(FLIP_DEFAULTS_KEY, JSON.stringify(filters));
-    else localStorage.removeItem(FLIP_DEFAULTS_KEY);
-    return true;
-  } catch { return false; }
-}
-
-const flipInputClass =
-  'w-full rounded-xl border border-white/10 bg-ink-950 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/20 disabled:opacity-40';
-
-function FlipField({ label, hint, children }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs font-medium text-zinc-400">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-[11px] text-zinc-500">{hint}</span>}
-    </label>
-  );
-}
-
-function FlipLabeledSelect({ value, onChange, labels, placeholder }) {
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className={flipInputClass}>
-      <option value="">{placeholder}</option>
-      {Object.entries(labels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
-  );
-}
-
 const SORT_COLUMNS = [
   { key: 'year', label: 'Rok' },
   { key: 'mileage_km', label: 'Nájezd' },
   { key: 'price_czk', label: 'Cena' },
-  { key: 'gap_pct', label: 'Rozdíl' },
+  { key: 'gap_czk', label: 'Rozdíl' },
 ];
 
 /** Náhled na Přehledu — 2 nejlepší nálezy dle výchozích filtrů. */
@@ -375,26 +334,35 @@ function RecommendedFlips() {
   // skutečně dotazujeme API. Sladí se jen po „Hledat" (nebo resetu) — API
   // přepočítává celou množinu server-side, takže dotaz na každý stisk klávesy
   // by tabulku zpomalil (stejný důvod jako v algdash).
-  const [filters, setFilters] = useState(() => loadFlipDefaults() || DEFAULT_FLIP_FILTERS);
+  const [filters, setFilters] = useState(() => loadLocalDefaults() || DEFAULT_FLIP_FILTERS);
   const [applied, setApplied] = useState(filters);
-  const [savedDefault, setSavedDefault] = useState(false);
-  const saveAsDefault = () => { if (saveFlipDefaults(filters)) { setSavedDefault(true); setTimeout(() => setSavedDefault(false), 2000); } };
+  const [saveState, setSaveState] = useState('idle');
+  const saveAsDefault = async () => {
+    setSaveState((await saveDefaults(filters)) ? 'saved' : 'error');
+    setTimeout(() => setSaveState('idle'), 2000);
+  };
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState(null);
   const closeDetail = useCallback(() => setSelectedId(null), []);
 
-  const updateFilter = (key, val) => setFilters((f) => ({ ...f, [key]: val, ...(key === 'manufacturer' ? { model: '' } : {}) }));
-  const resetFilters = () => { setFilters(DEFAULT_FLIP_FILTERS); setApplied(DEFAULT_FLIP_FILTERS); setPage(1); };
-  const applyFilters = () => { setApplied(filters); setPage(1); };
+  // Výchozí filtry uložené u účtu (z jiného zařízení / algdash) mají přednost
+  // před lokální kopií — jen dokud uživatel nezačal filtry měnit.
+  const touched = useRef(false);
+  useEffect(() => {
+    loadAccountDefaults().then((acc) => {
+      if (acc && !touched.current) { setFilters(acc); setApplied(acc); }
+    });
+  }, []);
+  const editFilters = useCallback((next) => { touched.current = true; setFilters(next); }, []);
+
+  const resetFilters = () => { touched.current = true; setFilters(DEFAULT_FLIP_FILTERS); setApplied(DEFAULT_FLIP_FILTERS); setPage(1); };
+  const applyFilters = () => { touched.current = true; setApplied(filters); setPage(1); };
   const dirty = useMemo(() => JSON.stringify(filters) !== JSON.stringify(applied), [filters, applied]);
 
   const manufacturersQuery = useMobiledeManufacturers();
   const modelsQuery = useMobiledeModels(filters.manufacturer || undefined);
 
-  const listParams = useMemo(() => {
-    const { min_gap_pct, ...rest } = applied;
-    return { ...rest, min_gap_pct: min_gap_pct === '' ? undefined : Number(min_gap_pct) / 100, page, page_size: 20 };
-  }, [applied, page]);
+  const listParams = useMemo(() => ({ ...toApiParams(applied), page, page_size: 20 }), [applied, page]);
 
   const { data, isLoading, isError } = useUndervalued(listParams);
   const items = data?.items || [];
@@ -405,6 +373,7 @@ function RecommendedFlips() {
   const refetching = isLoading && Boolean(data);
 
   const handleSort = (key) => {
+    touched.current = true;
     const order = filters.sort === key ? (filters.order === 'asc' ? 'desc' : 'asc') : 'desc';
     const next = { ...filters, sort: key, order };
     setFilters(next);
@@ -420,111 +389,17 @@ function RecommendedFlips() {
       </div>
 
       {/* Filtry */}
-      <form
-        onSubmit={(e) => { e.preventDefault(); applyFilters(); }}
-        className="rounded-2xl border border-white/10 bg-ink-850 p-5"
-      >
-        <div className="flex items-center justify-between">
-          <h3 className="inline-flex items-center gap-2 font-display font-bold text-white"><SlidersHorizontal className="h-4 w-4 text-accent" /> Filtry</h3>
-          <button type="button" onClick={resetFilters} className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition hover:text-white">
-            <RotateCcw className="h-3.5 w-3.5" /> Vymazat
-          </button>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <FlipField label="Značka (mobile.de)">
-            <select value={filters.manufacturer} onChange={(e) => updateFilter('manufacturer', e.target.value)} className={flipInputClass}>
-              <option value="">Jakákoliv</option>
-              {(manufacturersQuery.data || []).map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </FlipField>
-          <FlipField label="Model (mobile.de)">
-            <select value={filters.model} onChange={(e) => updateFilter('model', e.target.value)} className={flipInputClass}>
-              <option value="">Jakýkoliv</option>
-              {(modelsQuery.data || []).map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </FlipField>
-          <FlipField label="Min. rozdíl (%)">
-            <input type="number" inputMode="numeric" min="0" max="100" value={filters.min_gap_pct} onChange={(e) => updateFilter('min_gap_pct', e.target.value)} className={flipInputClass} placeholder="0" />
-          </FlipField>
-          <FlipField label="Min. počet vzorků" hint="kolik českých inzerátů tvoří srovnávací vzorek">
-            <input type="number" inputMode="numeric" min="1" value={filters.min_sample_size} onChange={(e) => updateFilter('min_sample_size', e.target.value)} className={flipInputClass} placeholder="5" />
-          </FlipField>
-
-          <FlipField label="Cena od (Kč)">
-            <input type="number" inputMode="numeric" min="0" value={filters.min_price} onChange={(e) => updateFilter('min_price', e.target.value)} className={flipInputClass} placeholder="0" />
-          </FlipField>
-          <FlipField label="Cena do (Kč)">
-            <input type="number" inputMode="numeric" min="0" value={filters.max_price} onChange={(e) => updateFilter('max_price', e.target.value)} className={flipInputClass} placeholder="bez omezení" />
-          </FlipField>
-          <FlipField label="Nájezd od (km)">
-            <input type="number" inputMode="numeric" min="0" value={filters.min_km} onChange={(e) => updateFilter('min_km', e.target.value)} className={flipInputClass} placeholder="0" />
-          </FlipField>
-          <FlipField label="Nájezd do (km)">
-            <input type="number" inputMode="numeric" min="0" value={filters.max_km} onChange={(e) => updateFilter('max_km', e.target.value)} className={flipInputClass} placeholder="bez omezení" />
-          </FlipField>
-
-          <FlipField label="Rok od">
-            <input type="number" inputMode="numeric" min="0" value={filters.min_year} onChange={(e) => updateFilter('min_year', e.target.value)} className={flipInputClass} placeholder="např. 2015" />
-          </FlipField>
-          <FlipField label="Rok do">
-            <input type="number" inputMode="numeric" min="0" value={filters.max_year} onChange={(e) => updateFilter('max_year', e.target.value)} className={flipInputClass} placeholder="bez omezení" />
-          </FlipField>
-          <FlipField label="Výkon od (kW)">
-            <input type="number" inputMode="numeric" min="0" value={filters.min_kw} onChange={(e) => updateFilter('min_kw', e.target.value)} className={flipInputClass} placeholder="0" />
-          </FlipField>
-          <FlipField label="Výkon do (kW)">
-            <input type="number" inputMode="numeric" min="0" value={filters.max_kw} onChange={(e) => updateFilter('max_kw', e.target.value)} className={flipInputClass} placeholder="bez omezení" />
-          </FlipField>
-          <FlipField label="Palivo">
-            <FlipLabeledSelect value={filters.fuel_type} onChange={(v) => updateFilter('fuel_type', v)} labels={FUEL_LABELS} placeholder="Jakékoliv" />
-          </FlipField>
-          <FlipField label="Převodovka">
-            <FlipLabeledSelect value={filters.gearbox} onChange={(v) => updateFilter('gearbox', v)} labels={GEARBOX_LABELS} placeholder="Jakákoliv" />
-          </FlipField>
-          <FlipField label="Karoserie" hint="jen vozy se známou karoserií">
-            <FlipLabeledSelect value={filters.body_type} onChange={(v) => updateFilter('body_type', v)} labels={BODY_LABELS} placeholder="Jakákoliv" />
-          </FlipField>
-          <FlipField label="Řazení">
-            <select value={filters.sort} onChange={(e) => updateFilter('sort', e.target.value)} className={flipInputClass}>
-              <option value="gap_czk">Rozdíl v Kč</option>
-              <option value="gap_pct">Rozdíl v %</option>
-              <option value="price_czk">Cena</option>
-            </select>
-          </FlipField>
-          <FlipField label="Pořadí">
-            <select value={filters.order} onChange={(e) => updateFilter('order', e.target.value)} className={flipInputClass}>
-              <option value="desc">Sestupně</option>
-              <option value="asc">Vzestupně</option>
-            </select>
-          </FlipField>
-
-          <FlipField label="Referenční cena">
-            <select value={filters.reference} onChange={(e) => updateFilter('reference', e.target.value)} className={flipInputClass}>
-              <option value="median">Medián sauto.cz</option>
-              <option value="p25">Spodní kvartil (p25) sauto.cz</option>
-            </select>
-          </FlipField>
-          <label className="flex items-center gap-2 self-end pb-2.5 text-sm text-zinc-300">
-            <input type="checkbox" checked={filters.include_damaged} onChange={(e) => updateFilter('include_damaged', e.target.checked)} className="h-4 w-4 rounded border-white/20 bg-ink-950 text-accent focus:ring-accent/40" />
-            zobrazit i havarované
-          </label>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-          {dirty && <span className="text-xs text-amber-400/90">Změny filtrů ještě nejsou použité</span>}
-          <button type="button" onClick={saveAsDefault} className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
-            {savedDefault ? <><Check className="h-4 w-4 text-accent" /> Uloženo jako výchozí</> : 'Uložit jako výchozí'}
-          </button>
-          <button
-            type="submit"
-            disabled={!dirty}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-ink-950 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Search className="h-4 w-4" /> Hledat
-          </button>
-        </div>
-      </form>
+      <FlipFilterPanel
+        filters={filters}
+        setFilters={editFilters}
+        onApply={applyFilters}
+        onReset={resetFilters}
+        onSaveDefault={saveAsDefault}
+        saveState={saveState}
+        dirty={dirty}
+        manufacturers={manufacturersQuery.data || []}
+        models={modelsQuery.data || []}
+      />
 
       {/* Tabulka výsledků */}
       <div className="rounded-2xl border border-white/10 bg-ink-850 p-5">
@@ -579,7 +454,12 @@ function RecommendedFlips() {
                       <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300"><span className="inline-flex items-center gap-1"><Gauge className="h-3 w-3" /> {kmFmt(item.mileage_km)}</span></td>
                       <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-white">{czk(item.price_czk)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-accent">
-                        {item.gap_czk != null ? czk(item.gap_czk) : '—'}{item.gap_pct != null ? ` · −${Math.round(item.gap_pct * 100)} %` : ''}
+                        {(() => {
+                          const g = item.net_gap_czk ?? item.gap_czk;
+                          const p = item.net_gap_pct ?? item.gap_pct;
+                          return <>{g != null ? czk(g) : '—'}{p != null ? ` · −${Math.round(p * 100)} %` : ''}</>;
+                        })()}
+                        {item.import_cost > 0 && <div className="text-[11px] font-normal text-zinc-500">čistý, po {czk(item.import_cost)} dovozu</div>}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300">
                         {dealLabel(FUEL_LABELS, item.fuel_type) || '—'}
@@ -756,7 +636,8 @@ function SettingsPanel({ user, planName, paidUntil, isAdmin, signOut, setTab }) 
   const savedName = user?.user_metadata?.full_name || '';
   const [name, setName] = useState(savedName);
   const [nameState, setNameState] = useState(''); // '' | 'saving' | 'saved' | chybová hláška
-  const [hasFlipDefaults, setHasFlipDefaults] = useState(() => !!loadFlipDefaults());
+  const [hasFlipDefaults, setHasFlipDefaults] = useState(() => !!loadLocalDefaults());
+  useEffect(() => { loadAccountDefaults().then((acc) => { if (acc) setHasFlipDefaults(true); }); }, []);
   const [portalError, setPortalError] = useState('');
   useEffect(() => { setName(savedName); }, [savedName]);
 
@@ -814,7 +695,7 @@ function SettingsPanel({ user, planName, paidUntil, isAdmin, signOut, setTab }) 
             <SlidersHorizontal className="h-4 w-4" /> Upravit filtry
           </button>
           {hasFlipDefaults && (
-            <button onClick={() => { saveFlipDefaults(null); setHasFlipDefaults(false); }} className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-400 transition hover:text-white">
+            <button onClick={() => { clearDefaults(); setHasFlipDefaults(false); }} className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-medium text-zinc-400 transition hover:text-white">
               <RotateCcw className="h-4 w-4" /> Vrátit základní
             </button>
           )}
