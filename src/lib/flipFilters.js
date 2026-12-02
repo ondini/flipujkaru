@@ -28,7 +28,6 @@ export const DEFAULT_FLIP_FILTERS = {
   min_sample_size: 5,
   sort: 'gap_czk',
   order: 'desc',
-  include_damaged: false,
 };
 
 // Hodnoty, které API umí (sauto/vocabulary.py). Plug-in hybrid, pohon a
@@ -98,7 +97,9 @@ export function normalizeFilters(raw) {
   for (const k of NUMBER_KEYS) f[k] = f[k] === '' || f[k] == null ? '' : digitsOnly(f[k]);
   f.min_sample_size = Number(f.min_sample_size) || DEFAULT_FLIP_FILTERS.min_sample_size;
   f.net_diff = Boolean(f.net_diff);
-  f.include_damaged = Boolean(f.include_damaged);
+  // Filtr „Zobrazit i havarovaná“ byl odebrán (crawl bere jen nehavarovaná);
+  // starý uložený výchozí stav ho nesmí dál posílat do API.
+  delete f.include_damaged;
   return f;
 }
 
@@ -154,7 +155,6 @@ export function activeChips(f) {
   if (f.reference !== DEFAULT_FLIP_FILTERS.reference) {
     add('reference', labelOf(REFERENCE_OPTIONS, f.reference), { reference: DEFAULT_FLIP_FILTERS.reference });
   }
-  if (f.include_damaged) add('damaged', 'I havarovaná', { include_damaged: false });
   return chips;
 }
 

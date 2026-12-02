@@ -247,9 +247,6 @@ export default function FlipFilterPanel({
                 onChange={set('order')}
               />
             </Field>
-            <div className="sm:pt-6">
-              <Toggle checked={filters.include_damaged} onChange={set('include_damaged')} label="Zobrazit i havarovaná" />
-            </div>
           </div>
         </Section>
       </div>
