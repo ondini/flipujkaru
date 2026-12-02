@@ -164,7 +164,8 @@ export function exampleCalc(f) {
   const reference = Math.round(price * 1.15);
   const cost = f.net_diff && f.import_cost !== '' ? Number(f.import_cost) : 0;
   const gap = reference - price - cost;
-  const pct = reference > 0 ? (gap / reference) * 100 : 0;
+  // % vůči nákupní ceně (návratnost vložených peněz), stejně jako API net_gap_pct.
+  const pct = price > 0 ? (gap / price) * 100 : 0;
   const passes =
     gap > 0 &&
     (f.min_gap_czk === '' || gap >= Number(f.min_gap_czk)) &&
