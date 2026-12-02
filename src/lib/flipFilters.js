@@ -30,13 +30,14 @@ export const DEFAULT_FLIP_FILTERS = {
   order: 'desc',
 };
 
-// Hodnoty, které API umí (sauto/vocabulary.py). Plug-in hybrid, pohon a
-// jemnější karoserie (sedan × hatchback × liftback, pick-up) zatím data
-// nerozlišují, proto tu nejsou.
+// Hodnoty, které API umí (sauto/vocabulary.py). Plug-in hybrid backend pozná
+// z textu inzerátu (sauto/plugin_hybrid.py). Pohon a jemnější karoserie
+// (sedan × hatchback × liftback, pick-up) data zatím nerozlišují.
 export const FUEL_OPTIONS = [
   ['petrol', 'Benzín'],
   ['diesel', 'Diesel'],
   ['hybrid', 'Hybrid'],
+  ['plugin_hybrid', 'Plug-in hybrid'],
   ['electric', 'Elektro'],
   ['lpg_cng', 'LPG/CNG'],
 ];
