@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Gauge, Calendar, Fuel, Zap, CarFront, ExternalLink, Loader2, AlertTriangle, Cog, Car } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Gauge, Calendar, Fuel, Zap, CarFront, ExternalLink, Loader2, AlertTriangle, Cog, Car, Route } from 'lucide-react';
 import { useUndervaluedDetail } from '../../hooks/useDeals.js';
-import { BODY_LABELS, FUEL_LABELS, GEARBOX_LABELS, dealLabel } from '../../data/dealLabels.js';
+import { BODY_LABELS, DRIVE_LABELS, FUEL_LABELS, GEARBOX_LABELS, dealLabel } from '../../data/dealLabels.js';
 
 /* ============================================================
    Detail podhodnoceného vozu — obsahově stejný jako
@@ -224,11 +224,12 @@ export default function DealDetailModal({ externalId, reference = 'median', minS
                 <Spec icon={Zap} label="Výkon" value={data.power_kw != null ? `${data.power_kw} kW` : null} />
                 <Spec icon={Cog} label="Převodovka" value={dealLabel(GEARBOX_LABELS, data.gearbox)} />
                 <Spec icon={Car} label="Karoserie" value={dealLabel(BODY_LABELS, data.body_type)} />
+                <Spec icon={Route} label="Pohon" value={dealLabel(DRIVE_LABELS, data.drive_type)} />
               </div>
               {data.body_type && (
                 <p className="mt-2 text-xs text-zinc-500">
                   {data.body_matched
-                    ? 'Srovnáno jen s auty se stejnou karoserií.'
+                    ? 'Srovnáno jen s auty podobné karoserie (sedan, hatchback a liftback dohromady).'
                     : 'Aut se stejnou karoserií je málo — srovnáno se všemi karoseriemi tohoto modelu.'}
                 </p>
               )}
