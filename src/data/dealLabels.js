@@ -4,6 +4,7 @@ export const FUEL_LABELS = {
   petrol: 'Benzín',
   diesel: 'Nafta',
   hybrid: 'Hybrid',
+  plugin_hybrid: 'Plug-in hybrid',
   electric: 'Elektro',
   lpg_cng: 'LPG / CNG',
   other: 'Jiné',

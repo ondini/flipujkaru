@@ -196,7 +196,7 @@ export default function FlipFilterPanel({
             <Field label="Min. rozdíl v Kč" hint="kolik minimálně vyděláš na autě">
               <NumInput value={filters.min_gap_czk} onChange={set('min_gap_czk')} placeholder="0" suffix="Kč" ariaLabel="Min. rozdíl v Kč" />
             </Field>
-            <Field label="Min. rozdíl v %" hint="vůči referenční ceně">
+            <Field label="Min. rozdíl v %" hint="čistý rozdíl vůči nákupní ceně">
               <NumInput value={filters.min_gap_pct} onChange={(v) => set('min_gap_pct')(v.slice(0, 2))} placeholder="0" suffix="%" ariaLabel="Min. rozdíl v %" />
             </Field>
 
@@ -247,9 +247,6 @@ export default function FlipFilterPanel({
                 onChange={set('order')}
               />
             </Field>
-            <div className="sm:pt-6">
-              <Toggle checked={filters.include_damaged} onChange={set('include_damaged')} label="Zobrazit i havarovaná" />
-            </div>
           </div>
         </Section>
       </div>

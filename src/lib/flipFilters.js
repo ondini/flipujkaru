@@ -28,16 +28,16 @@ export const DEFAULT_FLIP_FILTERS = {
   min_sample_size: 5,
   sort: 'gap_czk',
   order: 'desc',
-  include_damaged: false,
 };
 
-// Hodnoty, které API umí (sauto/vocabulary.py). Plug-in hybrid, pohon a
-// jemnější karoserie (sedan × hatchback × liftback, pick-up) zatím data
-// nerozlišují, proto tu nejsou.
+// Hodnoty, které API umí (sauto/vocabulary.py). Plug-in hybrid backend pozná
+// z textu inzerátu (sauto/plugin_hybrid.py). Pohon a jemnější karoserie
+// (sedan × hatchback × liftback, pick-up) data zatím nerozlišují.
 export const FUEL_OPTIONS = [
   ['petrol', 'Benzín'],
   ['diesel', 'Diesel'],
   ['hybrid', 'Hybrid'],
+  ['plugin_hybrid', 'Plug-in hybrid'],
   ['electric', 'Elektro'],
   ['lpg_cng', 'LPG/CNG'],
 ];
@@ -98,7 +98,9 @@ export function normalizeFilters(raw) {
   for (const k of NUMBER_KEYS) f[k] = f[k] === '' || f[k] == null ? '' : digitsOnly(f[k]);
   f.min_sample_size = Number(f.min_sample_size) || DEFAULT_FLIP_FILTERS.min_sample_size;
   f.net_diff = Boolean(f.net_diff);
-  f.include_damaged = Boolean(f.include_damaged);
+  // Filtr „Zobrazit i havarovaná“ byl odebrán (crawl bere jen nehavarovaná);
+  // starý uložený výchozí stav ho nesmí dál posílat do API.
+  delete f.include_damaged;
   return f;
 }
 
@@ -154,7 +156,6 @@ export function activeChips(f) {
   if (f.reference !== DEFAULT_FLIP_FILTERS.reference) {
     add('reference', labelOf(REFERENCE_OPTIONS, f.reference), { reference: DEFAULT_FLIP_FILTERS.reference });
   }
-  if (f.include_damaged) add('damaged', 'I havarovaná', { include_damaged: false });
   return chips;
 }
 
@@ -164,7 +165,8 @@ export function exampleCalc(f) {
   const reference = Math.round(price * 1.15);
   const cost = f.net_diff && f.import_cost !== '' ? Number(f.import_cost) : 0;
   const gap = reference - price - cost;
-  const pct = reference > 0 ? (gap / reference) * 100 : 0;
+  // % vůči nákupní ceně (návratnost vložených peněz), stejně jako API net_gap_pct.
+  const pct = price > 0 ? (gap / price) * 100 : 0;
   const passes =
     gap > 0 &&
     (f.min_gap_czk === '' || gap >= Number(f.min_gap_czk)) &&
