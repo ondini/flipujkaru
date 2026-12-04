@@ -18,6 +18,7 @@ export const DEFAULT_FLIP_FILTERS = {
   fuel_type: [],
   body_type: [],
   gearbox: [],
+  drive_type: [],
   min_price: '',
   max_price: '',
   min_gap_czk: '',
@@ -31,8 +32,8 @@ export const DEFAULT_FLIP_FILTERS = {
 };
 
 // Hodnoty, které API umí (sauto/vocabulary.py). Plug-in hybrid backend pozná
-// z textu inzerátu (sauto/plugin_hybrid.py). Pohon a jemnější karoserie
-// (sedan × hatchback × liftback, pick-up) data zatím nerozlišují.
+// z textu inzerátu (sauto/plugin_hybrid.py), u mobile.de i jemnou karoserii
+// a pohon (sauto/body_drive.py): přední/zadní = inzerát 4×4 nezmiňuje.
 export const FUEL_OPTIONS = [
   ['petrol', 'Benzín'],
   ['diesel', 'Diesel'],
@@ -42,12 +43,21 @@ export const FUEL_OPTIONS = [
   ['lpg_cng', 'LPG/CNG'],
 ];
 export const BODY_OPTIONS = [
-  ['sedan_hatchback', 'Sedan / hatchback'],
+  ['sedan', 'Sedan'],
   ['estate', 'Kombi'],
   ['suv', 'SUV'],
-  ['van', 'MPV / dodávka'],
+  ['hatchback', 'Hatchback'],
+  ['liftback', 'Liftback'],
+  ['mpv', 'MPV'],
   ['coupe', 'Kupé'],
   ['convertible', 'Cabrio'],
+  ['pickup', 'Pick-up'],
+  ['van', 'Dodávka'],
+];
+export const DRIVE_OPTIONS = [
+  ['all_wheel', '4×4'],
+  ['front_wheel', 'Přední'],
+  ['rear_wheel', 'Zadní'],
 ];
 export const GEARBOX_OPTIONS = [
   ['automatic', 'Automat'],
@@ -78,7 +88,7 @@ export const REFERENCE_OPTIONS = [
   ['p25', 'Spodní čtvrtina sauto.cz'],
 ];
 
-const MULTI_KEYS = ['fuel_type', 'body_type', 'gearbox'];
+const MULTI_KEYS = ['fuel_type', 'body_type', 'gearbox', 'drive_type'];
 const NUMBER_KEYS = [
   'min_year', 'max_year', 'min_km', 'max_km', 'min_kw', 'max_kw',
   'min_price', 'max_price', 'min_gap_czk', 'min_gap_pct', 'import_cost',
@@ -98,6 +108,10 @@ export function normalizeFilters(raw) {
   for (const k of NUMBER_KEYS) f[k] = f[k] === '' || f[k] == null ? '' : digitsOnly(f[k]);
   f.min_sample_size = Number(f.min_sample_size) || DEFAULT_FLIP_FILTERS.min_sample_size;
   f.net_diff = Boolean(f.net_diff);
+  // Starý štítek „Sedan / hatchback“ -> tři jemné karoserie.
+  if (f.body_type.includes('sedan_hatchback')) {
+    f.body_type = [...new Set(f.body_type.flatMap((v) => (v === 'sedan_hatchback' ? ['sedan', 'hatchback', 'liftback'] : [v])))];
+  }
   // Filtr „Zobrazit i havarovaná“ byl odebrán (crawl bere jen nehavarovaná);
   // starý uložený výchozí stav ho nesmí dál posílat do API.
   delete f.include_damaged;
@@ -142,6 +156,7 @@ export function activeChips(f) {
   if (f.min_kw !== '' || f.max_kw !== '') add('kw', `Výkon: ${range(f.min_kw, f.max_kw, ' kW')}`, { min_kw: '', max_kw: '' });
   if (f.fuel_type.length) add('fuel', `Palivo: ${f.fuel_type.map((v) => labelOf(FUEL_OPTIONS, v)).join(', ')}`, { fuel_type: [] });
   if (f.body_type.length) add('body', `Karoserie: ${f.body_type.map((v) => labelOf(BODY_OPTIONS, v)).join(', ')}`, { body_type: [] });
+  if (f.drive_type.length) add('drive', `Pohon: ${f.drive_type.map((v) => labelOf(DRIVE_OPTIONS, v)).join(', ')}`, { drive_type: [] });
   if (f.gearbox.length) {
     add('gearbox', `Převodovka: ${f.gearbox.map((v) => labelOf(GEARBOX_OPTIONS, v).toLowerCase()).join(', ')}`, { gearbox: [] });
   }

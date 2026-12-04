@@ -3,7 +3,7 @@
    (src/components/FlipFilterPanel.jsx) — liší se jen import cesty. */
 import { ArrowDown, ArrowUp, Check, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import {
-  BODY_OPTIONS, FUEL_OPTIONS, GEARBOX_OPTIONS, PRICE_PRESETS, REFERENCE_OPTIONS, SAMPLE_OPTIONS, SORT_OPTIONS,
+  BODY_OPTIONS, DRIVE_OPTIONS, FUEL_OPTIONS, GEARBOX_OPTIONS, PRICE_PRESETS, REFERENCE_OPTIONS, SAMPLE_OPTIONS, SORT_OPTIONS,
   activeChips, digitsOnly, exampleCalc, fmtNum,
 } from '../../lib/flipFilters.js';
 
@@ -166,6 +166,9 @@ export default function FlipFilterPanel({
             </Field>
             <Field label="Výkon (kW)" className="sm:col-span-2 lg:col-span-1">
               <Range label="Výkon" from={filters.min_kw} to={filters.max_kw} onFrom={set('min_kw')} onTo={set('max_kw')} />
+            </Field>
+            <Field label="Pohon" className="sm:col-span-2 lg:col-span-1" hint="4×4 podle textu inzerátu">
+              <Chips options={DRIVE_OPTIONS} value={filters.drive_type} onChange={set('drive_type')} />
             </Field>
           </div>
         </Section>
