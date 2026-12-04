@@ -10,7 +10,7 @@ import { czk, kmFmt } from '../data/content.js';
 import { supabase } from '../lib/supabase.js';
 import { dealsApi } from '../lib/dealsApi.js';
 import { coursesApi } from '../lib/coursesApi.js';
-import { useUndervalued, useMobiledeManufacturers, useMobiledeModels } from '../hooks/useDeals.js';
+import { useUndervalued, useMobiledeManufacturers, useMobiledeModelGroups } from '../hooks/useDeals.js';
 import { DASH_NAV } from '../data/member.js';
 import { LogoMark } from './Logo.jsx';
 import { telegramLink } from '../lib/telegram.js';
@@ -360,7 +360,7 @@ function RecommendedFlips() {
   const dirty = useMemo(() => JSON.stringify(filters) !== JSON.stringify(applied), [filters, applied]);
 
   const manufacturersQuery = useMobiledeManufacturers();
-  const modelsQuery = useMobiledeModels(filters.manufacturer || undefined);
+  const modelsQuery = useMobiledeModelGroups(filters.manufacturer || undefined);
 
   const listParams = useMemo(() => ({ ...toApiParams(applied), page, page_size: 20 }), [applied, page]);
 
@@ -448,6 +448,11 @@ function RecommendedFlips() {
                     <tr key={item.external_id} onClick={() => setSelectedId(item.external_id)} className="cursor-pointer border-b border-white/5 transition hover:bg-white/5">
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <div className="font-medium text-white">{item.manufacturer} {item.model}</div>
+                        {(item.generation || item.seller_city) && (
+                          <div className="text-xs text-zinc-500">
+                            {[item.generation, item.seller_city && `${item.seller_city}${item.seller_country ? `, ${item.seller_country}` : ''}`].filter(Boolean).join(' · ')}
+                          </div>
+                        )}
                         {item.damaged === true && <div className="text-xs text-red-400">havarovaný</div>}
                         {item.suspicious && <div className="text-xs text-amber-400" title="Rozdíl je na takové auto nezvykle velký – ověřte cenu v inzerátu">cena k ověření</div>}
                       </td>

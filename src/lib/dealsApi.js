@@ -35,4 +35,5 @@ export const dealsApi = {
   undervaluedDetail: (externalId, params) => get(`/undervalued/${encodeURIComponent(externalId)}`, params),
   mobiledeManufacturers: () => get('/meta/mobilede/manufacturers'),
   mobiledeModels: (manufacturer) => get('/meta/mobilede/models', { manufacturer }),
+  mobiledeModelGroups: (manufacturer) => get('/meta/mobilede/model-groups', { manufacturer }),
 };

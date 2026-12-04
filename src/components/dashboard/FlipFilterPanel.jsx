@@ -120,7 +120,7 @@ export default function FlipFilterPanel({
   filters, setFilters, onApply, onReset, onSaveDefault, saveState, dirty, manufacturers = [], models = [],
 }) {
   const set = (key) => (val) => setFilters((f) => ({ ...f, [key]: val, ...(key === 'manufacturer' ? { model: '' } : {}) }));
-  const chips = activeChips(filters);
+  const chips = activeChips(filters, models);
   const ex = exampleCalc(filters);
 
   return (
@@ -141,7 +141,7 @@ export default function FlipFilterPanel({
             <Field label="Model">
               <select value={filters.model} onChange={(e) => set('model')(e.target.value)} disabled={!filters.manufacturer} className={inputClass}>
                 <option value="">{filters.manufacturer ? 'Jakýkoliv' : 'Nejdřív vyber značku'}</option>
-                {filters.manufacturer && models.map((m) => <option key={m} value={m}>{m}</option>)}
+                {filters.manufacturer && models.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
               </select>
             </Field>
             <Field label="Rok výroby">
