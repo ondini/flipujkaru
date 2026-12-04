@@ -17,12 +17,15 @@ const eur = (v) => (Number.isFinite(toNum(v)) ? `${nf.format(toNum(v))} €` : '
 const km = (v) => (Number.isFinite(toNum(v)) ? `${nf.format(toNum(v))} km` : '—');
 const pct = (v) => (Number.isFinite(toNum(v)) ? `${Math.round(toNum(v) * 100)} %` : '—');
 
-// Stejná heuristika jako algdash (lib/format.js → isSuspiciousGap)
+// „Cena k ověření": API to posílá jako item.suspicious (FKback
+// undervalued._suspicious_gap); záložně stejné pravidlo tady.
 function isSuspiciousGap(item, currentYear = new Date().getFullYear()) {
-  if (item.gap_pct == null || item.gap_pct < 0.6) return false;
+  if (typeof item.suspicious === 'boolean') return item.suspicious;
+  if (item.gap_pct == null) return false;
+  if (item.gap_pct >= 0.5) return true;
   const recent = typeof item.year === 'number' && currentYear - item.year <= 3;
   const lowKm = typeof item.mileage_km === 'number' && item.mileage_km < 30000;
-  return recent || lowKm;
+  return (recent || lowKm) && item.gap_pct >= 0.35;
 }
 
 const BIN_COUNT = 8;

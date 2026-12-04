@@ -449,6 +449,7 @@ function RecommendedFlips() {
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <div className="font-medium text-white">{item.manufacturer} {item.model}</div>
                         {item.damaged === true && <div className="text-xs text-red-400">havarovaný</div>}
+                        {item.suspicious && <div className="text-xs text-amber-400" title="Rozdíl je na takové auto nezvykle velký – ověřte cenu v inzerátu">cena k ověření</div>}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300">{item.year ?? '—'}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300"><span className="inline-flex items-center gap-1"><Gauge className="h-3 w-3" /> {kmFmt(item.mileage_km)}</span></td>
@@ -457,7 +458,7 @@ function RecommendedFlips() {
                         {(() => {
                           const g = item.net_gap_czk ?? item.gap_czk;
                           const p = item.net_gap_pct ?? item.gap_pct;
-                          return <>{g != null ? czk(g) : '—'}{p != null ? ` · −${Math.round(p * 100)} %` : ''}</>;
+                          return <>{g != null ? czk(g) : '—'}{p != null ? ` · ${Math.round(p * 100)} % z ceny` : ''}</>;
                         })()}
                         {item.import_cost > 0 && <div className="text-[11px] font-normal text-zinc-500">čistý, po {czk(item.import_cost)} dovozu</div>}
                       </td>
