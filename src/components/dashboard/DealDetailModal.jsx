@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Gauge, Calendar, Fuel, Zap, CarFront, ExternalLink, Loader2, AlertTriangle, Cog, Car, Route } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Gauge, Calendar, Fuel, Zap, CarFront, ExternalLink, Loader2, AlertTriangle, Cog, Car, Route, Layers, MapPin } from 'lucide-react';
 import { useUndervaluedDetail } from '../../hooks/useDeals.js';
 import { BODY_LABELS, DRIVE_LABELS, FUEL_LABELS, GEARBOX_LABELS, dealLabel } from '../../data/dealLabels.js';
 
@@ -225,6 +225,8 @@ export default function DealDetailModal({ externalId, reference = 'median', minS
                 <Spec icon={Cog} label="Převodovka" value={dealLabel(GEARBOX_LABELS, data.gearbox)} />
                 <Spec icon={Car} label="Karoserie" value={dealLabel(BODY_LABELS, data.body_type)} />
                 <Spec icon={Route} label="Pohon" value={dealLabel(DRIVE_LABELS, data.drive_type)} />
+                <Spec icon={Layers} label="Generace" value={data.generation} />
+                <Spec icon={MapPin} label="Prodejce" value={data.seller_city ? `${data.seller_postcode ? `${data.seller_postcode} ` : ''}${data.seller_city}${data.seller_country ? `, ${data.seller_country}` : ''}` : null} />
               </div>
               {data.body_type && (
                 <p className="mt-2 text-xs text-zinc-500">

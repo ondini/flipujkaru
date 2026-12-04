@@ -142,12 +142,14 @@ const range = (from, to, unit) => {
   return `do ${fmtNum(to)}${unit}`;
 };
 
-/** Aktivní filtry jako štítky: [{ id, label, clear(filters) -> filters }]. */
-export function activeChips(f) {
+/** Aktivní filtry jako štítky: [{ id, label, clear(filters) -> filters }].
+    modelGroups = [{ value, label }] z /api/meta/mobilede/model-groups (název modelu). */
+export function activeChips(f, modelGroups = []) {
   const chips = [];
   const add = (id, label, patch) => chips.push({ id, label, clear: (cur) => ({ ...cur, ...patch }) });
   if (f.manufacturer) {
-    add('brand', `Značka: ${f.manufacturer}${f.model ? ` ${f.model}` : ''}`, { manufacturer: '', model: '' });
+    const modelName = modelGroups.find((g) => g.value === f.model)?.label || f.model;
+    add('brand', `Značka: ${f.manufacturer}${f.model ? ` ${modelName}` : ''}`, { manufacturer: '', model: '' });
   }
   if (f.min_year !== '' || f.max_year !== '') {
     add('year', `Rok: ${range(f.min_year, f.max_year, '').replace(/ /g, '')}`, { min_year: '', max_year: '' });

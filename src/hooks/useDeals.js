@@ -28,6 +28,11 @@ export function useMobiledeModels(manufacturer) {
   return useAsync(() => dealsApi.mobiledeModels(manufacturer), [manufacturer]);
 }
 
+/** Modely značky po řadách („Řada 3“, „Třída C“) pro filtr doporučených flipů. */
+export function useMobiledeModelGroups(manufacturer) {
+  return useAsync(() => (manufacturer ? dealsApi.mobiledeModelGroups(manufacturer) : Promise.resolve([])), [manufacturer]);
+}
+
 export function useUndervaluedDetail(externalId, params) {
   return useAsync(
     () => (externalId ? dealsApi.undervaluedDetail(externalId, params) : Promise.resolve(null)),
