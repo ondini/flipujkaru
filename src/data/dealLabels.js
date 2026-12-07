@@ -16,14 +16,14 @@ export const GEARBOX_LABELS = {
 };
 
 export const BODY_LABELS = {
-  suv: 'SUV / terénní',
+  suv: 'SUV',
   estate: 'Kombi',
   sedan: 'Sedan',
   hatchback: 'Hatchback',
   liftback: 'Liftback',
   sedan_hatchback: 'Sedan / hatchback',
   coupe: 'Kupé',
-  convertible: 'Kabriolet',
+  convertible: 'Cabrio',
   pickup: 'Pick-up',
   mpv: 'MPV',
   van: 'Dodávka',
