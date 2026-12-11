@@ -455,6 +455,7 @@ function RecommendedFlips() {
                         )}
                         {item.damaged === true && <div className="text-xs text-red-400">havarovaný</div>}
                         {item.suspicious && <div className="text-xs text-amber-400" title="Rozdíl je na takové auto nezvykle velký – ověřte cenu v inzerátu">cena k ověření</div>}
+                        {item.near_price_cap && <div className="text-xs text-zinc-400" title="Cena je těsně pod horní hranicí cen, které se na mobile.de prohledávají, a český medián je nad ní. Dražší kusy tohoto vozu vůbec nevidíme, takže rozdíl vychází z neúplného vzorku.">na horní hranici rozsahu prohledávaných cen</div>}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300">{item.year ?? '—'}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-zinc-300"><span className="inline-flex items-center gap-1"><Gauge className="h-3 w-3" /> {kmFmt(item.mileage_km)}</span></td>

@@ -77,6 +77,7 @@ export const SAMPLE_OPTIONS = [
 ];
 export const SORT_OPTIONS = [
   ['gap_czk', 'Rozdíl v Kč'],
+  ['ref_pct', 'Sleva vůči trhu v %'],
   ['gap_pct', 'Rozdíl v %'],
   ['price_czk', 'Cena'],
   ['mileage_km', 'Nájezd'],

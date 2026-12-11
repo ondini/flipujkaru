@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Gauge, Calendar, Fuel, Zap, CarFront, ExternalLink, Loader2, AlertTriangle, Cog, Car, Route, Layers, MapPin } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Gauge, Calendar, Fuel, Zap, CarFront, ExternalLink, Loader2, AlertTriangle, ArrowUpToLine, Cog, Car, Route, Layers, MapPin } from 'lucide-react';
 import { useUndervaluedDetail } from '../../hooks/useDeals.js';
 import { BODY_LABELS, DRIVE_LABELS, FUEL_LABELS, GEARBOX_LABELS, dealLabel } from '../../data/dealLabels.js';
 
@@ -166,6 +166,14 @@ export default function DealDetailModal({ externalId, reference = 'median', minS
                   title="Neobvykle vysoký rozdíl u novějšího/nízko najetého vozu – může jít o chybu při čtení ceny (např. leasingová splátka), ne o skutečnou nabídku."
                 >
                   <AlertTriangle className="h-3 w-3" /> cena k ověření
+                </span>
+              )}
+              {data?.near_price_cap && (
+                <span
+                  className="ml-1.5 mt-2 inline-flex items-center gap-1 rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] font-medium text-zinc-400"
+                  title="Cena je těsně pod horní hranicí cen, které se na mobile.de prohledávají, a český medián je nad ní. Dražší kusy tohoto vozu vůbec nevidíme, takže rozdíl vychází z neúplného vzorku."
+                >
+                  <ArrowUpToLine className="h-3 w-3" /> na horní hranici rozsahu prohledávaných cen
                 </span>
               )}
             </div>
